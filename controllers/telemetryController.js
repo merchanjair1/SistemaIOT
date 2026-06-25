@@ -2,10 +2,11 @@ const axios = require('axios');
 const { CodOk } = require('../models/response');
 const { db } = require('../config/fireConect');
 
-const UMBRAL_CRITICO_BAJO = 30.0;
+const UMBRAL_CRITICO_BAJO = 40.0;
 const UMBRAL_SATURACION = 70.0;
 
 let contadorLecturasBajas = {};
+
 
 const registrarTelemetria = async (topic, message) => {
     try {
