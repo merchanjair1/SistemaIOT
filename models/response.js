@@ -1,6 +1,6 @@
 class CodOk {
     constructor(mensaje, datos = null) {
-        this.status = "SUCCESS";
+        this.status = "COD_OK";
         this.code = 200;
         this.message = mensaje;
         if (datos) {
@@ -13,7 +13,7 @@ class CodOk {
 
 class CodError {
     constructor(codigoHttp, mensajeError, detalles = null) {
-        this.status = "ERROR";
+        this.status = "COD_ERROR";
         this.code = codigoHttp || 500
         this.message = mensajeError;
         if (detalles) {
