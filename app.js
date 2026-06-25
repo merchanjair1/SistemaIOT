@@ -23,6 +23,9 @@ mqttClient.on('message', function(topic, message) {
   registrarTelemetria(topic, message);
 });
 
+// Importar y montar rutas de webhooks (ej. para n8n)
+var webhookRouter = require('./routes/webhook');
+app.use('/api/webhook', webhookRouter);
 
 app.use(function(req, res, next) {
   res.status(404).json(
