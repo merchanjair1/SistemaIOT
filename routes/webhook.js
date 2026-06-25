@@ -11,20 +11,39 @@ router.post('/n8n', (req, res) => {
         console.log("Payload:", JSON.stringify(data, null, 2));
         console.log("========================================");
         
-        const nodeId = data.node_id || 'esp32_simulado_01';
-        let estadoValvula = data.estado_valvula;
+        // 1. Identificar el ESP32 (ahora viene como 'sensor_id' desde la IA)
+        const nodeId = data.sensor_id || data.node_id || 'esp32_simulado_01';
         
-        if (estadoValvula === undefined) {
-             estadoValvula = data.Estado_Valvula !== undefined ? data.Estado_Valvula : data.valvula;
+        // 2. Extraer y traducir la decisión de la IA
+        let comandoFinal = undefined;
+        const decisionIA = data.decision;
+
+        if (decisionIA !== undefined) {
+            // Convertimos la decisión a mayúsculas para evitar errores (ej. "Abrir" -> "ABRIR")
+            const decisionStr = String(decisionIA).toUpperCase();
+            
+            if (decisionStr.includes("ABRIR") || decisionStr === "1" || decisionStr === "TRUE") {
+                comandoFinal = 1;
+            } else if (decisionStr.includes("CERRAR") || decisionStr === "0" || decisionStr === "FALSE") {
+                comandoFinal = 0;
+            } else {
+                console.log(`[Aviso] La IA decidió "${decisionIA}", lo cual no requiere mover la válvula.`);
+            }
+        } else {
+            // Por si usas el formato viejo de n8n
+            let estadoValvula = data.estado_valvula !== undefined ? data.estado_valvula : data.Estado_Valvula;
+            if (estadoValvula !== undefined) {
+                comandoFinal = (estadoValvula === 1 || estadoValvula === "1" || estadoValvula === true) ? 1 : 0;
+            }
         }
 
-        if (estadoValvula !== undefined) {
-            const comandoValvula = (estadoValvula === 1 || estadoValvula === "1" || estadoValvula === true) ? 1 : 0;
-            
+        // 3. Si hay una orden concreta de abrir/cerrar, la enviamos al ESP32 por MQTT
+        if (comandoFinal !== undefined) {
             const topicComando = `riego/comandos/${nodeId}`;
             const payloadMqtt = JSON.stringify({
                 comando: "VALVULA",
-                estado: comandoValvula
+                estado: comandoFinal,
+                razon: data.razon || "Decisión de IA / Manual"
             });
 
             mqttClient.publish(topicComando, payloadMqtt, { qos: 1 }, (err) => {
