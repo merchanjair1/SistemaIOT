@@ -1,0 +1,41 @@
+var createError = require('http-errors');
+var express = require('express');
+var path = require('path');
+var cookieParser = require('cookie-parser');
+var logger = require('morgan');
+require('dotenv').config();
+
+var mqttClient = require('./config/mqtt');
+var { registrarTelemetria } = require('./controllers/telemetryController');
+const { CodError } = require('./models/response');
+var app = express();
+
+app.set('views', path.join(__dirname, 'views'));
+app.set('view engine', 'jade');
+
+app.use(logger('dev'));
+app.use(express.json());
+app.use(express.urlencoded({ extended: false }));
+app.use(cookieParser());
+app.use(express.static(path.join(__dirname, 'public')));
+
+mqttClient.on('message', function(topic, message) {
+  registrarTelemetria(topic, message);
+});
+
+
+app.use(function(req, res, next) {
+  res.status(404).json(
+    new CodError(404, "Endpoint Inexistente (Not Found)", `La ruta HTTP '${req.originalUrl}' no se encuentra registrada en este backend.`)
+  );
+});
+
+app.use(function(err, req, res, next) {
+  const status = err.status || 500;
+  
+  res.status(status).json(
+    new CodError(status, "Falla crítica interna en el backend de control", err.message)
+  );
+});
+
+module.exports = app;

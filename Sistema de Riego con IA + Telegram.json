@@ -1,0 +1,182 @@
+{
+  "name": "Sistema de Riego con IA + Telegram",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "sistema-riego",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "id": "node-webhook-01",
+      "name": "Datos del Sensor de Riego",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        240,
+        304
+      ],
+      "webhookId": "46f90355-966c-4066-8013-121eccaea896"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=Analiza los siguientes datos del sensor de riego y toma una decision sobre la valvula.\n\nDatos del sensor:\n{{ JSON.stringify($json, null, 2) }}\n\nResponde UNICAMENTE con este JSON (sin texto adicional, solo el JSON):\n{\n  \"decision\": \"ABRIR\" o \"CERRAR\",\n  \"razon\": \"explicacion breve en espanol\",\n  \"urgencia\": \"ALTA\" o \"MEDIA\" o \"BAJA\"\n}",
+        "options": {
+          "systemMessage": "Eres un agente experto en agricultura de precision y sistemas de riego automatizado. Analizas datos de sensores IoT y tomas decisiones inteligentes sobre el control de valvulas de riego.\n\nREGLAS DE DECISION:\n- humedad_suelo < 35%: ABRIR valvula, urgencia ALTA\n- humedad_suelo entre 35-50% Y temperatura > 30C: ABRIR valvula, urgencia MEDIA\n- humedad_suelo entre 50-65% Y temperatura > 28C: ABRIR valvula, urgencia BAJA\n- humedad_suelo entre 65-80%: CERRAR valvula, urgencia BAJA\n- humedad_suelo > 80%: CERRAR valvula, urgencia ALTA (riesgo encharcamiento)\n- bateria < 10%: CERRAR valvula, urgencia ALTA (falla de sensor)\n- Si hay error o campo faltante critico: CERRAR valvula por seguridad\n\nResponde SOLO con el JSON solicitado, sin explicaciones adicionales."
+        }
+      },
+      "id": "node-agent-01",
+      "name": "Agente IA - Decision de Valvula",
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 1.7,
+      "position": [
+        512,
+        304
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const rawOutput = $('Agente IA - Decision de Valvula').first().json.output || '';\n\nlet decision;\ntry {\n  const jsonMatch = rawOutput.match(/\\{[\\s\\S]*?\\}/);\n  if (jsonMatch) {\n    decision = JSON.parse(jsonMatch[0]);\n  } else {\n    throw new Error('Sin JSON en respuesta');\n  }\n} catch (e) {\n  decision = {\n    decision: rawOutput.toUpperCase().includes('ABRIR') ? 'ABRIR' : 'CERRAR',\n    razon: rawOutput.trim() || 'Decision basada en analisis del sensor',\n    urgencia: 'MEDIA'\n  };\n}\n\nconst iconoDecision = decision.decision === 'ABRIR' ? '💧 ABRIR' : '🔒 CERRAR';\nconst iconoUrgencia = { ALTA: '🔴', MEDIA: '🟡', BAJA: '🟢' }[decision.urgencia] || '🟡';\nconst ahora = new Date().toLocaleString('es-EC', { timeZone: 'America/Guayaquil' });\n\nconst sensor = $('Datos del Sensor de Riego').first().json;\nconst lineasSensor = [\n  sensor.sensor_id   ? `🔧 Sensor: ${sensor.sensor_id}` : null,\n  sensor.zona        ? `📍 Zona: ${sensor.zona}` : null,\n  sensor.humedad_suelo !== undefined ? `🌱 Humedad suelo: ${sensor.humedad_suelo}%` : null,\n  sensor.temperatura  !== undefined ? `🌡️ Temperatura: ${sensor.temperatura}°C` : null,\n  sensor.humedad_aire !== undefined ? `💨 Humedad aire: ${sensor.humedad_aire}%` : null,\n  sensor.bateria      !== undefined ? `🔋 Batería: ${sensor.bateria}%` : null\n].filter(Boolean).join('\\n');\n\nconst mensajeTelegram = `🌿 *SISTEMA DE RIEGO INTELIGENTE*\n\n*Decisión:* ${iconoDecision} VÁLVULA\n*Urgencia:* ${iconoUrgencia} ${decision.urgencia}\n\n📊 *Datos del sensor:*\n${lineasSensor || 'Sin información adicional'}\n\n🤖 *Análisis IA:*\n_${decision.razon}_\n\n🕐 ${ahora}`;\n\nreturn [{\n  json: {\n    decision: decision.decision,\n    urgencia: decision.urgencia,\n    razon: decision.razon,\n    mensaje_telegram: mensajeTelegram,\n    sensor_id: sensor.sensor_id || null,\n    zona: sensor.zona || null,\n    timestamp: new Date().toISOString()\n  }\n}];"
+      },
+      "id": "node-code-01",
+      "name": "Parsear Decision IA",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        816,
+        304
+      ]
+    },
+    {
+      "parameters": {
+        "chatId": "5103198750",
+        "text": "={{ $json.mensaje_telegram }}",
+        "additionalFields": {
+          "parse_mode": "Markdown"
+        }
+      },
+      "id": "node-telegram-01",
+      "name": "Enviar Instruccion por Telegram",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        1008,
+        304
+      ],
+      "webhookId": "00a07cf5-d1f3-4696-ba9e-98b4f2b5bf9c",
+      "credentials": {
+        "telegramApi": {
+          "id": "wgMqzmSvKjXCZVny",
+          "name": "Telegram Bot - agrimal_bot"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify({ status: 'ok', decision: $('Parsear Decision IA').first().json.decision, urgencia: $('Parsear Decision IA').first().json.urgencia, zona: $('Parsear Decision IA').first().json.zona, timestamp: new Date().toISOString() }) }}",
+        "options": {}
+      },
+      "id": "node-respond-01",
+      "name": "Respuesta al Sistema de Riego",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        1248,
+        304
+      ]
+    },
+    {
+      "parameters": {
+        "modelName": "models/gemini-3.1-flash-lite",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1.1,
+      "position": [
+        512,
+        528
+      ],
+      "id": "e71fcd44-e9fb-4e8a-ad9b-3b5f17412f28",
+      "name": "Google Gemini Chat Model",
+      "credentials": {
+        "googlePalmApi": {
+          "id": "iyp5NcKwGx081oYO",
+          "name": "Google Gemini(PaLM) Api account"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Datos del Sensor de Riego": {
+      "main": [
+        [
+          {
+            "node": "Agente IA - Decision de Valvula",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Agente IA - Decision de Valvula": {
+      "main": [
+        [
+          {
+            "node": "Parsear Decision IA",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Parsear Decision IA": {
+      "main": [
+        [
+          {
+            "node": "Enviar Instruccion por Telegram",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Enviar Instruccion por Telegram": {
+      "main": [
+        [
+          {
+            "node": "Respuesta al Sistema de Riego",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Gemini Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Agente IA - Decision de Valvula",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "aa3aa4f7-98e1-4d43-bf8b-a9bb407cc46f",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "f26022b6834fb90671fce62a4b51a85c76247b11b7695cb128a9f9b83b2d3f18"
+  },
+  "nodeGroups": [],
+  "id": "KLdN2Q5anfN2PExR",
+  "tags": []
+}
