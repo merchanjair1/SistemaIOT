@@ -1,0 +1,114 @@
+PLAN DE PRUEBAS
+Proyecto de Asignatura — Fase II · Tecnologías Emergentes
+1. Datos generales
+Nombre del proyecto
+Prototipo IoT para Monitoreo de Humedad del Suelo y Riego Automatizado con ESP32
+Cliente / beneficiario
+Agricultores pequeños
+Equipo (integrantes)
+Bruno Ortega, Angel Sarango, Jair Merchan, Siomara Coronel
+Fecha de elaboración del plan
+06/07/2026
+Hardware utilizado
+Placa  ESP32, sensores capacitivo VEML6075, solenoide
+Entorno de despliegue
+Malacatos-Taxiche
+2. Objetivo del plan
+El objetivo de estas pruebas es demostrar la resiliencia del prototipo ante fallas críticas en el entorno de despliegue, tales como la pérdida de conectividad Wi-Fi o interrupciones energéticas intermitentes. Se busca comprobar que, ante la imposibilidad de establecer comunicación con el servidor, el ESP32 es capaz de ejecutar autónomamente su rutina de seguridad (Fail-Safe), cerrando la válvula solenoide tras 3 intentos fallidos de reconexión. Con esto se evidenciará que el sistema entra en un modo seguro sin necesidad de intervención humana manual, previniendo riesgos operativos como la inundación del cultivo.  
+3. Alcance
+Flujos cubiertos: 
+Lectura de la humedad del terreno cada 5 minutos mediante los sensores capacitivos v1.2.  
+Empaquetamiento y transmisión asíncrona de los datos mediante el protocolo MQTT hacia la nube y evaluación de la lógica de decisión en n8n.  
+Control automático de actuación hídrica, abriendo la válvula solenoide al detectar humedad por debajo del 30% y cerrándola al superar el 70%.  
+Registro histórico de lecturas en Firebase y ejecución del flujo de control remoto bidireccional y alertas vía Telegram.  
+Fuera de alcance:
+Queda explícitamente excluido de esta fase el desarrollo de aplicaciones móviles nativas (Android/iOS), la implementación de alimentación por paneles solares, el uso de carcasas industriales con certificación IP67, la predicción climática mediante Inteligencia Artificial y cualquier integración agrícola a escala industrial.
+4. Condiciones de prueba y despliegue
+Las pruebas del sistema se ejecutarán a la intemperie en los terrenos agrícolas ubicados en la zona de Taxiche, en la provincia de Loja, enfrentando variaciones ambientales del entorno físico real, tales como los niveles de humedad del suelo, el rocío constante y la posibilidad de lluvias imprevistas que pondrán a prueba la protección de los sensores. Dado que la infraestructura hídrica (válvulas conectadas a la red de agua) y la parcela de tierra física no pueden trasladarse al entorno académico del aula, los actuadores y sensores permanecerán en la locación remota. La verificación del correcto funcionamiento durante el Demo Day se realizará monitoreando de forma remota el estado del sistema en tiempo real a través del panel de comandos del bot de Telegram, validando la toma de decisiones del orquestador, y comprobando la integridad de los datos almacenados en Firebase.
+5. Casos de prueba
+Mínimo 7 casos, cada uno correspondiente a un flujo completo de principio a fin sobre hardware real. Al menos 2 casos deben ser de falla inducida (desconexión de red, sensor desconectado, lectura fuera de rango, condición cambiada sin previo aviso). Completen "Resultado real" y "Estado" únicamente durante o después de la ejecución en clase — nunca antes.
+Ejemplo resuelto — así se llena un caso de prueba
+El siguiente caso está completo, a manera de referencia. Corresponde al proyecto Humedad del Suelo y es un caso de falla inducida. Usen este nivel de especificidad como estándar mínimo para sus propios 7 casos — no como texto a copiar.
+Tipo de caso
+Falla inducida
+Flujo o condición evaluada
+Lectura de humedad del suelo → decisión de activación del solenoide de riego → reflejo de la decisión en el dashboard.
+Precondición (estado inicial)
+El nodo ESP32 está energizado y conectado por WiFi al broker MQTT. El sensor capacitivo está insertado en tierra con humedad por debajo del umbral de riego (30%). El dashboard está abierto y mostrando el estado actual del sistema.
+Acción ejecutada
+Se desconecta manualmente el router WiFi durante 20 segundos justo en el momento en que el sensor detecta humedad bajo el umbral y el sistema debería enviar la orden de apertura del solenoide.
+Resultado esperado
+El ESP32 detecta la pérdida de conexión, almacena localmente la orden de riego pendiente, y al reconectarse publica el estado actualizado sin haber perdido la orden ni haber dejado el solenoide en un estado indefinido.
+Resultado real (llenar durante o después de la ejecución en clase)
+El ESP32 sí detectó la desconexión (LED de estado cambió a rojo), pero la orden de riego no quedó almacenada: al reconectarse, el sistema esperó el siguiente ciclo de lectura (5 minutos) para volver a evaluar la condición, en lugar de ejecutar la orden pendiente inmediatamente.
+Estado ( Cumple / No cumple )
+No cumple — se documenta en la sección 6 como hallazgo a corregir.
+Casos de prueba del grupo (mínimo 7)
+Caso de prueba #1
+Tipo de caso
+Robustez de Hardware y Gestión Energética
+Flujo o condición evaluada
+Muestreo de humedad cada 5 minutos → entrada en modo de bajo consumo (Deep Sleep) → mantenimiento de energía del Powerbank → despertar del ESP32.
+Precondición (estado inicial)
+El nodo ESP32 (N1 o N2) está alimentado mediante un Powerbank portátil. El firmware está programado para muestrear el ADC cada 5 minutos, publicar el JSON en HiveMQ y entrar en Deep Sleep.
+Acción ejecutada
+Se deja el nodo operando en condiciones normales durante al menos dos ciclos continuos (10 minutos) para observar el comportamiento de la batería en el transcurso del período de inactividad.
+Resultado esperado
+El Powerbank debe reconocer la carga mínima del ESP32 en Deep Sleep y mantener la alimentación continua, permitiendo que despierte a los 5 minutos para enviar la telemetría sin sufrir apagados forzados.
+Resultado real (llenar durante o después de la ejecución en clase)
+Estado ( Cumple / No cumple )
+Caso de prueba #2
+Tipo de caso
+Tolerancia a Fallos de Hardware y Excepciones de Entrada
+Flujo o condición evaluada
+Adquisición analógica (ADC) del suelo → validación física del rango operativo → empaquetamiento del payload JSON.
+Precondición (estado inicial)
+El nodo sensor ESP32 N1 se encuentra energizado y conectado a WiFi. El sensor capacitivo v1.2 está insertado en el suelo con un nivel de humedad estable.
+Acción ejecutada
+Se desconecta intencionalmente el cable de señal analógica del sensor (o se simula un cortocircuito por lluvia) 10 segundos antes de que el microcontrolador inicie su ciclo de muestreo programado.
+Resultado esperado
+El ESP32 detecta una lectura fuera del rango físico esperado (1.5V a 3.0V), intercepta la anomalía y previene el envío para evitar que n8n asuma falsamente un suelo seco y dispare el riego por error.
+Resultado real (llenar durante o después de la ejecución en clase)
+Estado ( Cumple / No cumple )
+Caso de prueba #3
+Tipo de caso
+Resiliencia de Red y Autonomía Operativa
+Flujo o condición evaluada
+Recepción del comando MQTT de riego → activación del relé 5V / válvula 12V → pérdida de red externa → activación del mecanismo Fail-Safe local.
+Precondición (estado inicial)
+El nodo ESP32 N3 ha recibido la orden de n8n para abrir la válvula solenoide de 12V y el riego se encuentra activo.
+Acción ejecutada
+Mientras el sistema está regando, se apaga el router WiFi local, impidiendo que el ESP32 N3 pueda recibir la orden de cierre al superar el 70% de humedad.
+Resultado esperado
+Al perder conexión, el ESP32 ejecuta 3 reintentos automáticos. Al fallar, activa el modo seguro (Fail-Safe) cortando la señal al relé y cerrando la válvula automáticamente para evitar inundaciones.
+Resultado real (llenar durante o después de la ejecución en clase)
+Estado ( Cumple / No cumple )
+Caso de prueba #4
+Tipo de caso
+Integración de Interfaz de Usuario y Orquestación Bidireccional
+Flujo o condición evaluada
+Webhook de n8n → notificación a Telegram → recepción de comando manual /cerrar_valvula → ejecución del comando y respuesta del bot.
+Precondición (estado inicial)
+El orquestador n8n está en ejecución. El usuario tiene el chat del Bot abierto en Telegram y la válvula solenoide se encuentra abierta regando el terreno.
+Acción ejecutada
+Se envía manualmente el comando /cerrar_valvula desde el chat de Telegram para forzar el paro del sistema de riego.
+Resultado esperado
+El nodo de Telegram en n8n procesa la petición, envía el comando hacia el ESP32, la válvula se cierra y el bot responde "Válvula: cerrada" manteniendo una latencia total de la arquitectura menor a 600 ms.
+Resultado real (llenar durante o después de la ejecución en clase)
+Estado ( Cumple / No cumple )
+6. Hallazgos y ajustes
+Para cada caso marcado como "No cumple", describan brevemente qué falló, por qué creen que falló (causa técnica, no solo el síntoma), y qué van a ajustar antes del video de evidencia del viernes. Si un caso cumplió a la primera, indíquenlo también — no todos los hallazgos tienen que ser negativos, pero sí tienen que estar documentados.
+_______________________________________________________________________________
+_______________________________________________________________________________
+_______________________________________________________________________________
+_______________________________________________________________________________
+_______________________________________________________________________________
+7. Evidencia a entregar
+☐
+Este documento (Plan de Pruebas) completo, subido hoy antes de terminar la clase.
+☐
+Video de evidencia del viernes, mostrando al menos las fallas anotadas en este plan.
+☐
+Para los casos marcados como pendientes de campo (ej. Malacatos-Taxiche): explicación de cómo y cuándo se ejecutarán.
+☐
+Hardware físico listo para la demostración en vivo del lunes 13 de julio.

@@ -16,5 +16,8 @@
     "morgan": "~1.9.1",
     "mqtt": "^5.15.1",
     "pug": "^3.0.4"
+  },
+  "devDependencies": {
+    "jest": "^30.4.2"
   }
 }

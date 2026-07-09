@@ -21,6 +21,12 @@ client.on('connect', () => {
             console.error(' Error al suscribirse al tópico MQTT:', err);
         }
     });
+
+    client.subscribe('riego/confirmacion/+', { qos: 1 }, (err) => {
+        if (!err) {
+            console.log(' Suscrito al tópico: riego/confirmacion/+ (QoS 1)');
+        }
+    });
 });
 
 client.on('error', (err) => {

@@ -84,4 +84,52 @@ const registrarTelemetria = async (topic, message) => {
     }
 };
 
-module.exports = { registrarTelemetria };
+const registrarConfirmacion = async (topic, message) => {
+    try {
+        const payload = JSON.parse(message.toString());
+        const nodeId = payload.node_id;
+        const confirmacion = payload.confirmacion;
+        const timestamp = payload.timestamp || new Date().toISOString();
+
+        if (!nodeId || !confirmacion) {
+            console.warn('JSON de confirmación recibido con formato inválido.');
+            return;
+        }
+
+        console.log(`\n [MQTT - CONFIRMACIÓN] Nodo: ${nodeId} | Estado: ${confirmacion}`);
+
+        const payloadConfirmacion = {
+            node_id: nodeId,
+            tipo_evento: "CONFIRMACION_VALVULA",
+            estado: confirmacion,
+            timestamp: timestamp
+        };
+
+        if (db) {
+            try {
+                // Guardar en una colección separada (o en 'history' si lo prefieres)
+                await db.collection('valve_confirmations').add({
+                    ...payloadConfirmacion,
+                    fecha_registro: new Date()
+                });
+                console.log(" Confirmación de válvula guardada en Firebase Firestore exitosamente.");
+            } catch (fbError) {
+                console.error(" Error guardando confirmación en Firebase:", fbError.message);
+            }
+        }
+        
+        // Enviar también al webhook de n8n para flujos automatizados de alertas
+        if (process.env.N8N_WEBHOOK_URL) {
+            console.log(` Despachando confirmación hacia el webhook de n8n...`);
+            await axios.post(process.env.N8N_WEBHOOK_URL, payloadConfirmacion, {
+                headers: { 'Content-Type': 'application/json' }
+            });
+            console.log(` Transmisión de confirmación completada exitosamente.`);
+        }
+
+    } catch (error) {
+        console.error(' Error crítico procesando la confirmación:', error.message);
+    }
+};
+
+module.exports = { registrarTelemetria, registrarConfirmacion };

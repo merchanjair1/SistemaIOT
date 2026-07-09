@@ -6,7 +6,7 @@ var logger = require('morgan');
 require('dotenv').config();
 
 var mqttClient = require('./config/mqtt');
-var { registrarTelemetria } = require('./controllers/telemetryController');
+var { registrarTelemetria, registrarConfirmacion } = require('./controllers/telemetryController');
 const { CodError } = require('./models/response');
 var app = express();
 
@@ -20,7 +20,11 @@ app.use(cookieParser());
 app.use(express.static(path.join(__dirname, 'public')));
 
 mqttClient.on('message', function(topic, message) {
-  registrarTelemetria(topic, message);
+  if (topic.startsWith('riego/humedad/')) {
+    registrarTelemetria(topic, message);
+  } else if (topic.startsWith('riego/confirmacion/')) {
+    registrarConfirmacion(topic, message);
+  }
 });
 
 // Importar y montar rutas de webhooks (ej. para n8n)
