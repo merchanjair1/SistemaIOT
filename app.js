@@ -20,10 +20,19 @@ app.use(cookieParser());
 app.use(express.static(path.join(__dirname, 'public')));
 
 mqttClient.on('message', function(topic, message) {
+  console.log(`\n==========================================`);
+  console.log(`[DEBUG BACKEND] Mensaje MQTT crudo recibido en tópico: ${topic}`);
+  
   if (topic.startsWith('riego/humedad/')) {
+    console.log(`[DEBUG BACKEND] -> Redirigiendo a registro de telemetría...`);
     registrarTelemetria(topic, message);
   } else if (topic.startsWith('riego/confirmacion/')) {
+    console.log(`[DEBUG BACKEND] -> Redirigiendo a registro de confirmación de válvula...`);
     registrarConfirmacion(topic, message);
+  } else if (topic.startsWith('riego/comandos/')) {
+    console.log(`[DEBUG BACKEND] -> Este tópico es un comando enviado hacia el SP1. El backend solo lo ve como eco.`);
+  } else {
+    console.log(`[DEBUG BACKEND] -> Tópico desconocido. Ignorando.`);
   }
 });
 
