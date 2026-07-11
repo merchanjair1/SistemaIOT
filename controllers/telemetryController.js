@@ -117,6 +117,9 @@ const registrarConfirmacion = async (topic, message) => {
         }
         
         // Enviar también al webhook de n8n para flujos automatizados de alertas
+        // COMENTADO PARA EVITAR BUCLE INFINITO: n8n lee la confirmación como si fuera telemetría,
+        // no encuentra la humedad y envía de vuelta un comando de CERRAR.
+        /*
         if (process.env.N8N_WEBHOOK_URL) {
             console.log(` Despachando confirmación hacia el webhook de n8n...`);
             await axios.post(process.env.N8N_WEBHOOK_URL, payloadConfirmacion, {
@@ -124,6 +127,7 @@ const registrarConfirmacion = async (topic, message) => {
             });
             console.log(` Transmisión de confirmación completada exitosamente.`);
         }
+        */
 
     } catch (error) {
         console.error(' Error crítico procesando la confirmación:', error.message);
