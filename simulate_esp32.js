@@ -45,7 +45,6 @@ client.on('connect', () => {
             Humedad_Suelo_N1: parseFloat(randomInRange(20, 80).toFixed(2)), 
             Humedad_Suelo_N2: parseFloat(randomInRange(20, 80).toFixed(2)), 
             Estado_Valvula: 0,                                            
-            Bateria_Powerbank: parseFloat(randomInRange(3.5, 4.2).toFixed(2)),
             timestamp: new Date().toISOString()
         };
 
