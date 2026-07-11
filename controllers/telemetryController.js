@@ -27,7 +27,7 @@ const registrarTelemetria = async (topic, message) => {
        
         const humedadPromedio = (humedadSensor1 + humedadSensor2) / 2;
 
-        console.log(`\n [MQTT - ${nodeId}] H1: ${humedadSensor1}% | H2: ${humedadSensor2}% | Promedio: ${humedadPromedio.toFixed(2)}% | Bat: ${voltajeBateria}V`);
+        console.log(`\n [MQTT - ${nodeId}] H1: ${humedadSensor1}% | H2: ${humedadSensor2}% | Promedio: ${humedadPromedio.toFixed(2)}%`);
 
         if (humedadPromedio < UMBRAL_CRITICO_BAJO) {
             if (!contadorLecturasBajas[nodeId]) contadorLecturasBajas[nodeId] = 0;
