@@ -12,7 +12,10 @@ router.post('/n8n', (req, res) => {
         console.log("========================================");
         
         // 1. Identificar el ESP32 (ahora viene como 'sensor_id' desde la IA)
-        const nodeId = data.sensor_id || data.node_id || 'esp32_principal_01';
+        let nodeId = data.node_id || data.sensor_id || 'esp32_principal_01';
+        if (nodeId === 'ESP32_Fisico') {
+            nodeId = 'esp32_principal_01'; // Corrige si la IA confunde el ID con el nombre del dispositivo
+        }
         
         // 2. Extraer y traducir la decisión de la IA
         let comandoFinal = undefined;
