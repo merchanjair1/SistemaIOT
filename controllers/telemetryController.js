@@ -21,7 +21,6 @@ const registrarTelemetria = async (topic, message) => {
         const humedadSensor1 = payload.Humedad_Suelo_N1; 
         const humedadSensor2 = payload.Humedad_Suelo_N2;
         let estadoValvula = payload.Estado_Valvula || 0; 
-        const voltajeBateria = payload.Bateria_Powerbank !== undefined ? payload.Bateria_Powerbank : null;
         const dispositivo = payload.dispositivo || "Desconocido";
         const timestamp = payload.timestamp || new Date().toISOString();    
 
@@ -54,7 +53,6 @@ const registrarTelemetria = async (topic, message) => {
             Humedad_Suelo_N1: humedadSensor1,
             Humedad_Suelo_N2: humedadSensor2,
             Estado_Valvula: estadoValvula, 
-            Bateria_Powerbank: voltajeBateria,
             timestamp: timestamp
         };
 

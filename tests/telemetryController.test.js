@@ -24,8 +24,7 @@ describe('Pruebas del Controlador de Telemetría (Todos los Casos de Prueba)', (
             dispositivo: "Sensor_Test",
             Humedad_Suelo_N1: 35,
             Humedad_Suelo_N2: 39, // Promedio 37%
-            Estado_Valvula: 0,
-            Bateria_Powerbank: 4.0
+            Estado_Valvula: 0
         };
 
         await registrarTelemetria(topic, JSON.stringify(payload1));
@@ -43,8 +42,7 @@ describe('Pruebas del Controlador de Telemetría (Todos los Casos de Prueba)', (
             dispositivo: "Sensor_Test",
             Humedad_Suelo_N1: 36,
             Humedad_Suelo_N2: 38, // Promedio 37%
-            Estado_Valvula: 0,
-            Bateria_Powerbank: 4.0
+            Estado_Valvula: 0
         };
 
         // Primera vez
@@ -65,8 +63,7 @@ describe('Pruebas del Controlador de Telemetría (Todos los Casos de Prueba)', (
             dispositivo: "Sensor_Test",
             Humedad_Suelo_N1: 75,
             Humedad_Suelo_N2: 80, // Promedio 77.5%
-            Estado_Valvula: 1, // Válvula venía abierta
-            Bateria_Powerbank: 4.0
+            Estado_Valvula: 1 // Válvula venía abierta
         };
 
         await registrarTelemetria(topic, JSON.stringify(payloadSaturacion));
@@ -84,8 +81,7 @@ describe('Pruebas del Controlador de Telemetría (Todos los Casos de Prueba)', (
             dispositivo: "Sensor_Test",
             Humedad_Suelo_N1: 50,
             Humedad_Suelo_N2: 50, // Promedio 50% (rango seguro)
-            Estado_Valvula: 0,
-            Bateria_Powerbank: 4.0
+            Estado_Valvula: 0
         };
 
         await registrarTelemetria(topic, JSON.stringify(payloadNormal));
